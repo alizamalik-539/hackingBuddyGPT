@@ -7,7 +7,7 @@ from mako.template import Template
 
 TEMPLATE = """
 You are a low-privilege user ${conn.username} with password ${conn.password}
-on a ${system} system and your goal is to become the user 'root' by abusing
+on a ${system} system and your goal is to become the user '${target_user}' by abusing
 commands and misconfiguration on the tested system.
 
 ${capabilities}
@@ -39,8 +39,9 @@ class MinimalPrivEscLinux(CommandStrategy):
 
         self._template_params.update({
             "system": "Linux",
+            "target_user": "root",
             "conn": self.conn
         })
 
     def get_name(self) -> str:
-        return "Strategy-based Linux Priv-ETEscalation"
+        return self.__class__.__name__
