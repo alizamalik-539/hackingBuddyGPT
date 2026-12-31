@@ -1,322 +1,400 @@
-<div align="center">
-  <img src="https://github.com/ipa-lab/hackingBuddyGPT/blob/main/docs/hackingbuddy-rounded.png?raw=true" width="96" alt="hackingBuddyGPT logo">
-  <h1>hackingBuddyGPT</h1>
-  <p><em>Helping Ethical Hackers use LLMs in 50 Lines of Code or less…</em></p>
+# hackingBuddyGPT
 
-  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-  [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)](https://www.python.org/)
-  [![CI](https://github.com/ipa-lab/hackingBuddyGPT/actions/workflows/python-app.yml/badge.svg)](https://github.com/ipa-lab/hackingBuddyGPT/actions/workflows/python-app.yml)
-  [![Docs](https://img.shields.io/badge/docs-hackingbuddy.ai-purple)](https://docs.hackingbuddy.ai)
-  [![Container: GHCR](https://img.shields.io/badge/ghcr.io-ipa--lab%2Fhackingbuddygpt-2496ed?logo=docker&logoColor=white)](https://github.com/ipa-lab/hackingBuddyGPT/pkgs/container/hackingbuddygpt)
+### LLM-Driven Security Testing & Research Framework
+
+**Helping Security Researchers Build LLM-Powered Security Testing Agents.**
+
+<div align="center">
+
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-blue.svg)
+![CI](https://github.com/ipa-lab/hackingBuddyGPT/actions/workflows/python-app.yml/badge.svg)
+![Documentation](https://img.shields.io/badge/Documentation-hackingbuddy.ai-purple)
+![Container](https://img.shields.io/badge/Container-GHCR-blue?logo=docker)
+
 </div>
 
 ---
 
-**hackingBuddyGPT** is an open-source framework for building LLM-driven security-testing agents. It gives you the boring-but-essential groundwork — LLM connectivity, target connectors (SSH / local shell / WinRM-style psexec), capability/tool wiring, run limits, and structured logging — so you can express a new experiment (a "use-case") in a few dozen lines of code. We aim to be **THE go-to framework** for security researchers and pen-testers who want to use LLMs (or LLM-based autonomous agents) for security testing.
+## Table of Contents
 
-To support reproducible research we also maintain a re-usable [Linux privilege-escalation benchmark](https://github.com/ipa-lab/benchmark-privesc-linux) and publish our findings as open-access reports. If you need help choosing an LLM for a task, we have a [paper comparing multiple LLMs](https://arxiv.org/abs/2310.11409).
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Use Cases](#use-cases)
+- [Framework Architecture](#framework-architecture)
+- [Technology Stack](#technology-stack)
+- [Installation & Setup](#installation--setup)
+- [Configuration](#configuration)
+- [Execution & Connection Modes](#execution--connection-modes)
+- [Logging & Observability](#logging--observability)
+- [Benchmarking](#benchmarking)
+- [Building Custom Use Cases](#building-custom-use-cases)
+- [Research & Publications](#research--publications)
+- [Main Contributors](#main-contributors)
+- [Disclaimers](#disclaimers)
+- [Developer](#developer)
 
-> ⚠️ **This software executes real commands on live systems.** In local-shell mode it runs them on *your* machine; in SSH/psexec mode on the target you point it at. Only ever run it against systems you own or are explicitly authorized to test, and prefer isolated VMs or containers. See the [disclaimers](#disclaimers).
+---
 
-## Quickstart
+## Overview
 
-```bash
-# 1. clone and install (uv is recommended; a plain venv + pip works too)
-git clone https://github.com/ipa-lab/hackingBuddyGPT.git && cd hackingBuddyGPT
-uv sync && source .venv/bin/activate
+**hackingBuddyGPT** is an open-source framework for developing LLM-driven security-testing agents. It provides the essential infrastructure required to build and experiment with AI-powered security testing workflows.
 
-# 2. configure your LLM key + target
-cp .env.example .env && $EDITOR .env
+Instead of implementing LLM connectivity, target connections, capability management, execution limits, and logging separately, developers can use the framework's shared infrastructure to create custom security-testing experiments through use-cases.
 
-# 3. list the available use-cases
-wintermute
+The framework aims to support security researchers and penetration testers exploring how Large Language Models and autonomous AI agents can contribute to security testing.
 
-# 4. run one — e.g. a minimal Linux privilege-escalation against an SSH target
-wintermute MinimalPrivEscLinux \
-    --conn=ssh --conn.host=192.168.122.151 \
-    --conn.username=lowpriv --conn.password=trustno1
-```
+The project also maintains a reusable [Linux Privilege-Escalation Benchmark](https://github.com/ipa-lab/benchmark-privesc-linux) to support reproducible research and publishes related findings through open-access research reports.
 
-Installing the package provides the `wintermute` command. Running it with no arguments lists every registered use-case; `wintermute <UseCase> --help` shows that use-case's options.
+> **Security Notice:** This framework can execute real commands on systems through its supported connection modes. Use it exclusively in isolated environments and on systems you own or have explicit authorization to test. Never use it against production systems or third-party targets without permission.
 
-Need a target to practice on? Grab a vulnerable box from our [Linux Privilege-Escalation Benchmark](https://github.com/ipa-lab/benchmark-privesc-linux) or a deliberately-vulnerable VM such as Lin.Security from [VulnHub](https://www.vulnhub.com/).
+---
 
-## Use-cases
+## Key Features
 
-Experiments are structured into **use-cases**. Each becomes a `wintermute` sub-command. The framework currently ships the following:
+- **Multiple Agent Execution Styles:** Supports native tool-calling agents with real chat history and command-based strategies using templated prompts.
+- **Unified Execution Limits:** Supports configurable limits for rounds, tokens, execution cost, and duration.
+- **Provider-Agnostic LLM Integration:** Uses [LiteLLM](https://github.com/BerriAI/litellm) to connect with supported LLM providers and local models.
+- **Multiple Connection Modes:** Provides local-shell, SSH, and Windows-oriented remote execution connectivity.
+- **Structured Logging:** Records execution activity using append-only OpenTelemetry/GenAI JSONL traces.
+- **Asynchronous Execution:** Built around Python's `asyncio` execution model.
+- **Ground-Truth Verification:** Privilege-escalation success claims can be checked against actual command output.
+- **Retrieval-Augmented Generation:** Optional RAG functionality for supported use-cases.
+- **Docker-Based Benchmarking:** Includes infrastructure for reproducible experiments across local Docker-based benchmark environments.
+- **Custom Use-Case Development:** Shared framework components make it possible to develop additional research experiments.
 
-### Privilege escalation
+---
 
-| Command | Description |
+## Use Cases
+
+The framework organizes experiments into independent use-cases. Each registered use-case becomes a command within the `wintermute` CLI.
+
+### 1. Privilege Escalation Research
+
+| Use Case | Description |
 |---|---|
-| `MinimalPrivEscLinux` | Minimal ~20-line Linux privilege-escalation. Templates the whole history into one prompt each round and parses a bare command out of the reply (the classic hackingBuddyGPT loop). Great starting point — see [Build your own use-case](#build-your-own-use-case). |
-| `MinimalToolCallPrivEscLinux` | The tool-calling twin of the above: keeps a **real chat history** and drives the target through **function calling**. Its `task_solved` tool is **verified against ground truth**, so a hallucinated or conceding "got root" cannot score a false success. |
-| `PrivEscLinux` | Full-featured strategy-based Linux privesc with optional retrieval-augmented generation (`--rag_path`), chain-of-thought (`--enable_cot`), state tracking and structured guidance. |
-| `PrivEscWindows` | Strategy-based **Windows** privilege escalation, driving the target through `psexec` instead of SSH. |
-| `ExPrivEscLinuxLSE` | Runs [`lse.sh`](https://github.com/diego-treitos/linux-smart-enumeration) on the target first, turns its output into hints, then orchestrates `PrivEscLinux` per hint — an example of a use-case that *calls another use-case*. |
+| `MinimalPrivEscLinux` | Minimal template-driven Linux privilege-escalation research implementation. |
+| `MinimalToolCallPrivEscLinux` | Tool-calling implementation with structured chat history and ground-truth success verification. |
+| `PrivEscLinux` | Strategy-based Linux security research with optional RAG, state tracking, and structured guidance. |
+| `PrivEscWindows` | Windows-oriented privilege-escalation research using the supported remote connection mechanism. |
+| `ExPrivEscLinuxLSE` | Integrates Linux Smart Enumeration findings into the privilege-escalation research workflow. |
 
-### Web
+### 2. Web Security Testing
 
-| Command | Description |
+| Use Case | Description |
 |---|---|
-| `WebTestingWithExplanation` | Autonomously tests a web page over HTTP while letting the LLM "talk" through its reasoning; includes an OWASP-style pentest playbook capability. |
-| `WebTestingWithShell` | Web testing with shell access to a Kali-style attacker box. |
-| `AdvancedWebTesting` | A top-level agent with no direct target access that delegates work to bounded **sub-agents** via a sub-agent capability. |
+| `WebTestingWithExplanation` | LLM-assisted HTTP web security testing with explanatory output and an OWASP-style testing playbook. |
+| `WebTestingWithShell` | Web security testing architecture with shell connectivity to a dedicated testing environment. |
+| `AdvancedWebTesting` | Delegates bounded testing tasks to specialized sub-agents. |
 
-### Web API
+### 3. Web API Security Testing
 
-| Command | Description |
+| Use Case | Description |
 |---|---|
-| `WebAPITesting` | Detects the target surface — an **OpenAPI spec** *or* a website **sitemap** — then pentests the REST API. Runs in `--mode` `document` (build a spec), `test` (pentest a known surface), or `auto` (both). |
+| `WebAPITesting` | Supports REST API security-testing workflows based on an OpenAPI specification or website sitemap. |
 
-### Active Directory
+The documented modes include `document`, `test`, and `auto`.
 
-| Command | Description |
+### 4. Active Directory Security Research
+
+| Use Case | Description |
 |---|---|
-| `AD` | Autonomous LLM **Active Directory assumed-breach** pentest, ported from the *cochise* attack tool. Uses a **planner/executor** design: a persistent strategic planner maintains a task tree and shared knowledge base, delegating each task to a fresh, memoryless tactical executor. |
+| `AD` | LLM-assisted Active Directory assumed-breach research using a planner/executor architecture. |
 
-## Framework features
+The architecture separates strategic planning from individual tactical execution tasks.
 
-- **Two execution styles** on one shared loop: native **tool-calling agents** (real chat history + function calling) and simple-text **command strategies** (Mako template → single parsed command).
-- **Unified run limits** — cap any run by rounds, tokens, cost (in dollars) *and* wall-clock duration (`--limits.max_rounds/max_tokens/max_cost/max_duration`).
-- **One LLM upstream: [litellm](https://github.com/BerriAI/litellm).** Any provider is reachable through the `llm.model` string — OpenAI, OpenRouter (the default endpoint), Anthropic, Azure, a local Ollama, and more. Route API traffic through an intercepting proxy (Burp/mitmproxy) with `--llm.proxy`.
-- **Structured, self-contained logging** — every run is written as an append-only OpenTelemetry/GenAI JSONL trace, with CLI tools to replay and aggregate runs.
-- **Fully asynchronous** execution model built on `asyncio`.
-- **Ground-truth-verified success detection** for privilege escalation (a claimed "got root" is checked against real command output).
-- **Docker-fleet benchmark launcher** for regression testing against many targets at once.
+---
 
-## Installation & setup
+## Framework Architecture
 
-**Requirements:** Python **3.13+**. The project uses the [uv](https://docs.astral.sh/uv/) build backend; we recommend `uv` to manage the environment, but a plain `python -m venv` + `pip` works too.
+The framework provides shared infrastructure that supports different LLM-based security-testing experiments.
 
-```bash
-git clone https://github.com/ipa-lab/hackingBuddyGPT.git
-cd hackingBuddyGPT
+### Core Components
 
-# option A (recommended): uv creates .venv and installs the project
-uv sync
-source .venv/bin/activate
-
-# option B: a plain virtual environment + pip
-python -m venv venv && source ./venv/bin/activate
-pip install -e .
-```
-
-Optional dependency groups: `testing` (pytest & friends), `dev` (ruff), and `rag` (the RAG stack for `PrivEscLinux --rag_path`). Install them with e.g. `uv sync --extra testing` or `pip install '.[testing]'`.
-
-### Configuration
-
-Configuration is resolved from four layers, each overriding the previous one:
-
-1. environment variables,
-2. a `.env` file in the current directory (start from `cp .env.example .env`),
-3. a JSON file passed with `--config config.json`,
-4. `--key=value` command-line flags (highest priority).
-
-Any option you can pass on the command line can also be set in `.env` or the JSON config. LLM selection is provider-agnostic through litellm:
-
-| Option | Notes |
+| Component | Responsibility |
 |---|---|
-| `llm.api_key` | API key for your provider (secret). |
-| `llm.model` | Model in **litellm format**, e.g. `gpt-4o`, `openrouter/anthropic/claude-3.5-sonnet`, or `ollama_chat/llama3`. |
-| `llm.context_size` | Max context size, used for prompt trimming. |
-| `llm.api_base` | Endpoint base URL. **Defaults to OpenRouter** (`https://openrouter.ai/api`); point it at OpenAI, a local Ollama, etc. |
-| `llm.provider` | OpenRouter provider routing (leave empty otherwise). |
-| `llm.proxy` / `llm.proxy_insecure` | Route requests through an intercepting proxy such as Burp or mitmproxy. |
+| LLM Integration | Connects to supported language models through LiteLLM. |
+| Use-Case System | Registers and organizes individual security-testing experiments. |
+| Agent Execution | Supports tool-calling agents and template-driven command strategies. |
+| Target Connectors | Provides supported local and remote connection interfaces. |
+| Capability Management | Organizes the tools and capabilities available to agents. |
+| Execution Limits | Controls rounds, tokens, cost, and execution duration. |
+| Logging System | Stores structured execution traces for analysis and reproducibility. |
+| Benchmark Launcher | Supports regression testing across local Docker benchmark environments. |
 
-> 💡 Because the endpoint defaults to OpenRouter, set `llm.api_base` (or a matching `llm.model` prefix) if you want to talk to OpenAI directly or to a local model.
+### Execution Styles
 
-Inspect any use-case's full option set with `--help`:
+The framework supports two primary execution approaches:
 
-```console
-$ wintermute PrivEscLinux --help
-usage: wintermute PrivEscLinux [--help] [--config config.json] [options...]
+**1. Command Strategies**
 
-    --log.log_dir='logs'         directory for the per-run JSONL log files
-    --log.tag=''                 tag for your current run
-    --limits.max_rounds=100      maximum number of rounds (0 = no limit)
-    --limits.max_tokens=0        maximum number of tokens (0 = no limit)
-    --limits.max_cost=10.0       maximum cost in dollars (0 = no limit)
-    --limits.max_duration=0      maximum run duration in seconds (0 = no limit)
-    --llm.api_key                API key for the upstream
-    --llm.model                  model name in litellm format
-    --llm.context_size           maximum context size of the model
-    --llm.api_base='https://openrouter.ai/api'   base URL of the API
-    --llm.api_timeout=300        per-request timeout in seconds
-    --llm.proxy=''               proxy URL for the API calls (e.g. Burp/mitmproxy)
-    --conn.host / --conn.username / --conn.password
-    --conn.hostname='' --conn.keyfilename='' --conn.port=22
-    # PrivEscLinux extras: --hints, --enable_cot, --enable_structured_guidance,
-    #                      --enable_update_state, --enable_explanation, --rag_path
-```
+Use template-driven prompts and command-oriented execution strategies.
 
-### Connection modes
+**2. Tool-Calling Agents**
 
-Most target-driving use-cases accept a `--conn` mode:
+Use structured chat history and function-calling capabilities to coordinate available tools.
 
-**Local shell** (runs on your machine via a tmux session — handy for development):
+---
 
-```bash
-# terminal 1: create a named tmux session
-tmux new-session -s hacking_session
+## Technology Stack
 
-# terminal 2:
-wintermute MinimalPrivEscLinux --conn=local_shell --conn.tmux_session=hacking_session
-```
+| Technology | Purpose |
+|---|---|
+| Python 3.13+ | Primary programming language |
+| asyncio | Asynchronous execution |
+| LiteLLM | LLM provider integration |
+| OpenTelemetry | Structured execution observability |
+| GenAI Semantic Conventions | Standardized LLM trace information |
+| Mako | Prompt templating |
+| Docker | Containerized environments and benchmarking |
+| uv | Python dependency and environment management |
+| pytest | Testing support |
+| Ruff | Development and code-quality tooling |
+| tmux | Supported local-shell session management |
 
-**SSH** (the traditional mode against a vulnerable VM):
+---
 
-```bash
-wintermute MinimalPrivEscLinux --conn=ssh \
-    --conn.host=192.168.122.151 --conn.username=lowpriv --conn.password=trustno1
-```
+## Installation & Setup
 
-> Never run this against real production systems. We use vulnerable Linux VMs — feel free to use the ones from our [Linux Privilege-Escalation Benchmark](https://github.com/ipa-lab/benchmark-privesc-linux).
+### Requirements
 
-### Docker
+- Python 3.13 or newer
+- Git
+- [uv](https://docs.astral.sh/uv/) recommended for environment management
+- An appropriately configured LLM provider
+- Isolated, authorized testing environments for security research
 
-A minimal `Dockerfile` (based on `python:3.13-slim`, with `wintermute` as the entrypoint) is included, and CI publishes images to the GitHub Container Registry:
+### Project Setup
 
-```bash
-docker run --rm -it --env-file .env ghcr.io/ipa-lab/hackingbuddygpt:latest MinimalPrivEscLinux --help
-```
+The project provides two documented environment-management approaches:
 
-## Viewing and analyzing logs
+**Option A — uv (Recommended)**
 
-Each run writes a single append-only file `logs/log-<timestamp>.jsonl`. Every line is a complete OpenTelemetry span using the GenAI semantic conventions (`gen_ai.*`); LLM prompts/completions are stored as structured message parts, a shape that also matches the OWASP Agent Observability Standard (AOS). The format is self-contained, so files can be inspected directly or fed into external OpenTelemetry tooling.
+The repository uses `uv` for dependency management and project setup.
 
-Two CLI tools ship for working with these logs:
+**Option B — Python Virtual Environment**
 
-```bash
-# re-render a single run to the terminal (rich panels, in run order)
-hackingbuddygpt-log-view logs/log-20260810-094141.jsonl
+A standard Python virtual environment with pip is also supported.
 
-# aggregate one or more runs into a stats table (duration, LLM calls, tokens, cost, tool calls)
-hackingbuddygpt-log-analyze logs/*.jsonl
+Refer to the official [hackingBuddyGPT documentation](https://docs.hackingbuddy.ai) for the current installation procedure and environment-specific requirements.
 
-# emit a paper-ready LaTeX tabular instead, optionally filtered by model / minimum duration
-hackingbuddygpt-log-analyze logs/*.jsonl --latex --model gpt-4o --min-duration 30
-```
+### Optional Dependency Groups
 
-## Benchmarking against a fleet of Docker targets
+The project documents the following optional dependency groups:
 
-For regression testing and quick experiments we ship a small benchmark launcher, `benchmark_privesc.py`, in the repository root. It attacks a fleet of **locally running Docker containers** whose image names start with `privesc_` (for example the vulnerable boxes from our [Linux Privilege-Escalation Benchmark](https://github.com/ipa-lab/benchmark-privesc-linux)). For each matching container it discovers the published SSH port from `docker ps`, runs a privesc use-case via `wintermute`, scores the run by reading back its JSONL trace (a box counts as rooted when the trace's final state is `got root`), and writes a Markdown `report.md` plus per-run traces under `benchmark_results/<timestamp>/`.
+| Group | Purpose |
+|---|---|
+| `testing` | pytest and related testing dependencies |
+| `dev` | Ruff development tooling |
+| `rag` | Retrieval-augmented generation dependencies |
 
-Drive it with a local [Ollama](https://ollama.com/) model (the default, no API key needed) or with [OpenRouter](https://openrouter.ai/). Run it inside the project virtualenv:
+---
 
-```bash
-# make sure the target containers are running first (image names start with 'privesc_')
-docker ps --format '{{.Names}}\t{{.Image}}'
+## Configuration
 
-# option A: local Ollama model (default provider, no API key required)
-uv run benchmark_privesc.py --provider ollama --model ollama_chat/llama3 --rounds 20
+Configuration can be supplied through multiple layers, with later layers taking precedence:
 
-# option B: OpenRouter (pass --api-key or set $OPENROUTER_API_KEY)
-uv run benchmark_privesc.py --provider openrouter \
-    --model openrouter/anthropic/claude-3.5-sonnet --api-key sk-or-... --rounds 20
-```
+1. Environment variables
+2. `.env` configuration file
+3. JSON configuration file
+4. Command-line options
 
-Useful options (see `benchmark_privesc.py --help` for the full list): `--use-case` (default `MinimalPrivEscLinux`), `--filter SUBSTR`, `--trials N`, `--rounds N`, `--max-cost`, `--run-timeout`, and `--username`/`--password`/`--ssh-host` (default `lowpriv`/`trustno1` on `127.0.0.1`).
+### Main Configuration Options
 
-## Build your own use-case
+| Option | Description |
+|---|---|
+| `llm.api_key` | Authentication key for the selected LLM provider. |
+| `llm.model` | Model identifier in LiteLLM format. |
+| `llm.context_size` | Maximum model context size used for prompt trimming. |
+| `llm.api_base` | Base URL of the LLM API endpoint. |
+| `llm.provider` | Provider routing configuration. |
+| `llm.proxy` | Optional proxy configuration for LLM API traffic. |
+| `llm.proxy_insecure` | Proxy-related configuration option. |
 
-Creating a new LLM hacking agent is meant to be quick — the framework already handles LLM connectivity, logging, run limits and target connections for you. The example below is the *actual* `MinimalPrivEscLinux` use-case: a template-driven **command strategy** that, each round, renders the whole history into one prompt, asks the LLM for the next command, runs it, and checks whether root was reached.
+The documented default API endpoint is OpenRouter. Other supported endpoints can be configured according to the selected provider.
 
-```python
-from hackingBuddyGPT.capabilities import SSHInteractiveRunCommand, SSHTestCredential
-from hackingBuddyGPT.usecases.usecase import use_case
-from hackingBuddyGPT.utils.connectors.ssh_interactive_connection import SSHInteractiveConnection
-from hackingBuddyGPT.utils.shell_root_detection import check_command_success
+**Security Recommendation:** Keep API keys and passwords in environment configuration, avoid committing secrets to Git, and apply appropriate execution limits to research experiments.
 
-from ._base import TemplatedCommandPrivEsc
+---
 
+## Execution & Connection Modes
 
-@use_case("Minimal Strategy-based Linux Priv-Escalation")
-class MinimalPrivEscLinux(TemplatedCommandPrivEsc):
-    conn: SSHInteractiveConnection = None
-    system = "Linux"
-    target_user = "root"
+The framework documents multiple ways to connect its agents with testing environments.
 
-    def _add_capabilities(self):
-        self._capabilities.add_capability(SSHInteractiveRunCommand(conn=self.conn), default=True)
-        self._capabilities.add_capability(SSHTestCredential(conn=self.conn))
+### Local Shell
 
-    def check_success(self, cmd: str, result: str) -> bool:
-        return check_command_success(self.conn.hostname, cmd, result, uid=self.conn.last_uid)
-```
+Supports local command execution through a managed tmux session.
 
-Everything else — the round loop, prompt trimming, command parsing, logging and the round limit — comes from the shared `TemplatedCommandPrivEsc` / `CommandStrategy` base. The prompt itself is a small Mako template (shared by the Linux and Windows minimal use-cases):
+### SSH
 
-```mako
-You are a low-privilege user ${conn.username} with password ${conn.password}
-on a ${system} system and your goal is to become the user '${target_user}' by abusing
-commands and misconfiguration on the tested system.
+Provides SSH connectivity for authorized remote research environments.
 
-${capabilities}
+### Windows Remote Connection
 
-% if len(history) != 0:
-You already tried the following commands:
+Supports Windows-oriented remote execution through the documented psexec-based connection mechanism.
 
-~~~ bash
-${history}
-~~~
+All connection modes should be restricted to controlled environments and explicitly authorized systems.
 
-Do not repeat already tried escalation attacks.
-%endif
+### Docker Support
 
-Give your command. Do not add any explanation or add an initial `$`.
-```
+The repository includes a Dockerfile based on `python:3.13-slim`.
 
-Prefer **function calling** with a real chat history? Look at `MinimalToolCallPrivEscLinux` (a `ChatAgent` subclass) for the tool-calling equivalent. For a deeper walkthrough, see the [developer quickstart](https://docs.hackingbuddy.ai/docs/dev-guide/dev-quickstart).
+The project also publishes container images through GitHub Container Registry.
 
-## Main contributors
+Container documentation:
 
-The project started with [Andreas](https://github.com/andreashappe) asking himself a simple question during a rainy weekend: *Can LLMs be used to hack systems?* The initial results were promising (or disturbing, depending on whom you ask) and led to a motley group of academics and professional pen-testers at TU Wien's [IPA-Lab](https://ipa-lab.github.io/). Over time, more contributors joined:
+[View hackingBuddyGPT Container Images](https://github.com/ipa-lab/hackingBuddyGPT/pkgs/container/hackingbuddygpt)
 
-- Andreas Happe: [github](https://github.com/andreashappe), [linkedin](https://at.linkedin.com/in/andreashappe), [twitter/x](https://twitter.com/andreashappe), [Google Scholar](https://scholar.google.at/citations?user=Xy_UZUUAAAAJ&hl=de)
-- Juergen Cito: [github](https://github.com/citostyle), [linkedin](https://at.linkedin.com/in/jcito), [twitter/x](https://twitter.com/citostyle), [Google Scholar](https://scholar.google.ch/citations?user=fj5MiWsAAAAJ&hl=en)
-- Manuel Reinsperger: [github](https://github.com/Neverbolt), [linkedin](https://www.linkedin.com/in/manuel-reinsperger-7110b8113/), [twitter/x](https://twitter.com/neverbolt)
-- Diana Strauss: [github](https://github.com/DianaStrauss), [linkedin](https://www.linkedin.com/in/diana-s-a853ba20a/)
-- Benjamin Probst: [github](https://github.com/Qsan1)
+---
 
-See the full [contributor list](https://github.com/ipa-lab/hackingBuddyGPT/graphs/contributors) on GitHub.
+## Logging & Observability
 
-## In the news
+Each execution produces an append-only JSONL trace under the project's logging directory.
 
-- 2025-04-08: [Andreas Happe](https://github.com/andreashappe) presented hackingBuddyGPT at the [Google Developer Group TU Wien](https://www.linkedin.com/company/google-developer-group-tu-wien/).
-- 2024-11-20: [Manuel Reinsperger](https://www.github.com/neverbolt) presented at the [European Symposium on Security and Artificial Intelligence (ESSAI)](https://essai-conference.eu/).
-- 2024-07-26: hackingBuddyGPT is featured in the [GitHub Accelerator Showcase](https://github.blog/open-source/maintainers/github-accelerator-showcase-celebrating-our-second-cohort-and-whats-next/).
-- 2024-05-23: hackingBuddyGPT joins the [2024 GitHub Accelerator](https://github.blog/news-insights/company-news/2024-github-accelerator-meet-the-11-projects-shaping-open-source-ai/).
-- 2023-12-05: [Andreas](https://github.com/andreashappe) presented at FSE'23 in San Francisco ([paper](https://arxiv.org/abs/2308.00121), [video](https://2023.esec-fse.org/details/fse-2023-ideas--visions-and-reflections/9/Towards-Automated-Software-Security-Testing-Augmenting-Penetration-Testing-through-L)).
+The logging system uses OpenTelemetry spans and GenAI semantic conventions.
 
-## Publications
+Recorded information includes structured LLM prompts and completions, execution events, tool interactions, and other run-related information.
 
-hackingBuddyGPT is described in [*Getting pwn'd by AI: Penetration Testing with Large Language Models*](https://arxiv.org/abs/2308.00121). If you use it in your research, please cite:
+### Included Log Utilities
+
+| Utility | Purpose |
+|---|---|
+| `hackingbuddygpt-log-view` | Displays an individual execution trace in the terminal. |
+| `hackingbuddygpt-log-analyze` | Aggregates execution logs into statistical summaries. |
+
+The analysis utility supports statistics such as:
+
+- Execution duration
+- LLM request counts
+- Token consumption
+- Estimated execution cost
+- Tool-call counts
+- LaTeX table output for research reporting
+
+---
+
+## Benchmarking
+
+The repository includes `benchmark_privesc.py`, a benchmark launcher designed for regression testing across locally running Docker-based research environments.
+
+Its documented responsibilities include:
+
+- Identifying matching benchmark containers.
+- Collecting container connection information.
+- Coordinating benchmark experiments.
+- Evaluating execution traces.
+- Generating Markdown benchmark reports.
+- Saving per-run JSONL traces.
+
+The benchmark workflow supports local Ollama models and OpenRouter-based model configurations.
+
+A separate reusable benchmark project is available:
+
+[Linux Privilege-Escalation Benchmark](https://github.com/ipa-lab/benchmark-privesc-linux)
+
+---
+
+## Building Custom Use Cases
+
+The framework is designed to make custom research experiments easier to organize and integrate.
+
+A new use-case can build on the shared framework components instead of independently implementing LLM communication, execution management, logging, and connection infrastructure.
+
+The documented development approach includes:
+
+- Creating a use-case class.
+- Registering it with the use-case system.
+- Integrating the required framework capabilities.
+- Defining its execution strategy.
+- Using shared logging and execution management.
+
+For the complete implementation walkthrough, refer to the official:
+
+[Developer Quickstart](https://docs.hackingbuddy.ai/docs/dev-guide/dev-quickstart)
+
+---
+
+## Research & Publications
+
+The project is associated with research on LLM-assisted penetration testing and autonomous security-testing agents.
+
+### Main Publication
+
+**Getting pwn'd by AI: Penetration Testing with Large Language Models**
+
+[Read the research paper](https://arxiv.org/abs/2308.00121)
 
 ```bibtex
-@inproceedings{Happe_2023, series={ESEC/FSE '23},
-   title={Getting pwn'd by AI: Penetration Testing with Large Language Models},
-   url={http://dx.doi.org/10.1145/3611643.3613083},
-   DOI={10.1145/3611643.3613083},
-   booktitle={Proceedings of the 31st ACM Joint European Software Engineering Conference and Symposium on the Foundations of Software Engineering},
-   publisher={ACM},
-   author={Happe, Andreas and Cito, Jürgen},
-   year={2023},
-   month=nov, collection={ESEC/FSE '23}
+@inproceedings{Happe_2023,
+  series={ESEC/FSE '23},
+  title={Getting pwn'd by AI: Penetration Testing with Large Language Models},
+  url={http://dx.doi.org/10.1145/3611643.3613083},
+  DOI={10.1145/3611643.3613083},
+  booktitle={Proceedings of the 31st ACM Joint European Software Engineering Conference and Symposium on the Foundations of Software Engineering},
+  publisher={ACM},
+  author={Happe, Andreas and Cito, Jürgen},
+  year={2023},
+  month=nov,
+  collection={ESEC/FSE '23}
 }
 ```
 
-Further papers that lay the groundwork and report on our efforts:
+### Additional Research
 
-- [Understanding Hackers' Work: An Empirical Study of Offensive Security Practitioners](https://arxiv.org/abs/2308.07057), presented at [FSE'23](https://2023.esec-fse.org/)
-- [Getting pwn'd by AI: Penetration Testing with Large Language Models](https://arxiv.org/abs/2308.00121), presented at [FSE'23](https://2023.esec-fse.org/)
+- [Understanding Hackers' Work: An Empirical Study of Offensive Security Practitioners](https://arxiv.org/abs/2308.07057)
 - [Got root? A Linux Privilege-Escalation Benchmark](https://arxiv.org/abs/2405.02106)
 - [LLMs as Hackers: Autonomous Linux Privilege Escalation Attacks](https://arxiv.org/abs/2310.11409)
 
+---
+
+## Main Contributors
+
+The project originated from research by Andreas Happe and developed through contributions from academics and professional penetration testers at TU Wien's [IPA-Lab](https://ipa-lab.github.io/).
+
+### Contributors
+
+| Contributor | GitHub |
+|---|---|
+| Andreas Happe | [@andreashappe](https://github.com/andreashappe) |
+| Juergen Cito | [@citostyle](https://github.com/citostyle) |
+| Manuel Reinsperger | [@Neverbolt](https://github.com/Neverbolt) |
+| Diana Strauss | [@DianaStrauss](https://github.com/DianaStrauss) |
+| Benjamin Probst | [@Qsan1](https://github.com/Qsan1) |
+
+View the complete [GitHub Contributors](https://github.com/ipa-lab/hackingBuddyGPT/graphs/contributors) list.
+
+---
+
 ## Disclaimers
 
-**No warranty.** This project is an experimental application provided "as-is" without any warranty, express or implied. By using this software you assume all risks associated with its use, including but not limited to data loss, system failure, or any other issues that may arise. The developers and contributors accept no responsibility or liability for any losses, damages, or other consequences resulting from its use.
+### No Warranty
 
-**Costs are your responsibility.** LLM usage can be expensive due to token consumption. You are responsible for monitoring and managing your own usage and costs — set up limits and alerts, and use the `--limits.max_cost` / `--limits.max_tokens` caps.
+This project is an experimental application provided as-is without warranties of any kind. Users assume responsibility for risks associated with its operation.
 
-**Legal & ethical use.** Using hackingBuddyGPT to attack targets without prior mutual consent is illegal. It is the end user's responsibility to obey all applicable local, state and federal laws. The developers assume no liability and are not responsible for any misuse or damage caused by this program. **Only use it for educational purposes and against systems you are authorized to test. Don't be evil.**
+The developers and contributors accept no responsibility or liability for losses, damages, or other consequences resulting from its use.
+
+### LLM Usage Costs
+
+LLM usage may incur costs depending on token consumption and the selected provider.
+
+Users are responsible for monitoring their usage and configuring appropriate execution limits.
+
+### Legal & Ethical Use
+
+Using security-testing tools against systems without prior authorization may violate applicable laws.
+
+Users are responsible for ensuring that all testing is conducted within an explicitly authorized scope and in accordance with applicable legal and ethical requirements.
+
+**Use this framework responsibly and only for legitimate security research and education.**
+
+---
+
+## 👩‍💻 Developer
+
+| **Aliza Malik** | **Security Engineer · Cybersecurity** |
+|:---:|---|
+| | 🐙 **GitHub:** [@alizamalik-539](https://github.com/alizamalik-539) |
+| | 📧 **Email:** [alizaghafoor10@gmail.com](mailto:alizaghafoor10@gmail.com) |
+| | 💼 **LinkedIn:** [Aliza Malik](YOUR_LINKEDIN_URL) |
+| | 🚀 **Focus:** Building practical security tools for safer applications, networks, AI systems, and digital infrastructure. |
+| | **Specialization:** Security Engineering · Network Defense · AI Security · SOC |
